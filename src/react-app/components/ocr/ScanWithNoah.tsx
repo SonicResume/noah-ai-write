@@ -97,7 +97,6 @@ export default function ScanWithNoah({
           <div className="relative overflow-hidden rounded-xl bg-black aspect-video">
             <WebCamera
               ref={cameraRef}
-              facingMode={facingMode}
               captureType="jpeg"
               captureQuality={0.9}
               className="w-full h-full object-cover"

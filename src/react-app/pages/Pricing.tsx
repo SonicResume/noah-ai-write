@@ -80,22 +80,29 @@ export default function PricingPage() {
     return;
   }
 
+  if (!auth.currentUser?.email) {
+    window.location.href = "/login";
+    return;
+  }
+
   setLoading(plan.planKey);
 
   try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Please sign in.");
+    const token = await user.getIdToken();
+
     const res = await fetch(
-      "https://billing-service-qorj.onrender.com/create-checkout",
+      "https://billing-service-qorj.onrender.com/apps/noah-resume/checkout",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           price_id: plan.stripePriceId,
-          email: auth.currentUser?.email || "supportsrg2025@gmail.com",
-          plan: plan.planKey,
-          success_url: `${window.location.origin}/success`,
-          cancel_url: `${window.location.origin}/pricing`,
+          client: "noah-ai-writer",
         }),
       }
     );
@@ -137,33 +144,32 @@ export default function PricingPage() {
 }
 
   return (
-    <main className="min-h-screen bg-black text-white">
+    <main className="min-h-screen bg-white text-slate-900">
       {/* Background Glow */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute left-0 top-0 h-[500px] w-[500px] rounded-full bg-blue-700/20 blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-[500px] w-[500px] rounded-full bg-[#35D07F]/10 blur-3xl" />
+        <div className="absolute left-0 top-0 h-[500px] w-[500px] rounded-full bg-blue-100/40 blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-[500px] w-[500px] rounded-full bg-emerald-100/40 blur-3xl" />
       </div>
 
-      <section className="relative z-10 max-w-7xl mx-auto px-6 py-24">
-        <div className="text-center mb-20">
-          <div className="inline-flex px-4 py-2 rounded-full border border-blue-500/40 bg-blue-500/10 text-blue-300 text-sm mb-6">
-            NOAH AI Visual
+      <section className="relative z-10 max-w-7xl mx-auto px-6 py-16">
+        <div className="text-center mb-12">
+          <div className="inline-flex px-4 py-2 rounded-full border border-blue-500/40 bg-blue-500/10 text-blue-700 text-sm mb-6">
+            AI Writer
           </div>
 
-          <h1 className="text-6xl font-black tracking-tight">
-            Choose Your
-            <span className="block bg-gradient-to-r from-blue-400 via-blue-300 to-[#35D07F] bg-clip-text text-transparent">
-              NOAH Plan
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+            Flexible Pricing for
+            <span className="block bg-gradient-to-r from-blue-700 via-blue-600 to-emerald-600 bg-clip-text text-transparent">
+              AI Writing & Document Editing
             </span>
           </h1>
 
-          <p className="mt-8 text-xl text-zinc-400 max-w-3xl mx-auto">
-            Scan documents, recognize handwritten text, and turn images into
-            usable digital text with NOAH AI Visual.
+          <p className="mt-8 text-xl text-slate-600 max-w-3xl mx-auto">
+            Choose a subscription for AI writing, grammar correction, document scanning, paraphrasing and translation.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-4 gap-8">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {plans.map((plan) => {
             const featured = plan.planKey === "business";
 
@@ -172,35 +178,35 @@ export default function PricingPage() {
                 key={plan.planKey}
                 className={`relative rounded-3xl border transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl overflow-hidden ${
                   featured
-                    ? "border-[#35D07F] shadow-[0_0_60px_rgba(250,204,21,.15)] bg-zinc-900"
-                    : "border-zinc-800 bg-zinc-950"
+                    ? "border-[#35D07F] shadow-lg bg-emerald-50"
+                    : "border-slate-200 bg-white"
                 }`}
               >
                 {featured && (
                   <div className="bg-gradient-to-r from-[#35D07F] to-[#2DBA70] text-white text-center py-3 font-bold">
-                    ★ MOST POPULAR ★
+                    RECOMMENDED
                   </div>
                 )}
 
                 <div className="p-8">
                   <h2 className="text-3xl font-bold">
                     {plan.planKey === "free"
-                      ? "Scan & Extract"
+                      ? "Free"
                       : plan.planKey === "pro"
-                      ? "OCR + AI Writing"
+                      ? "Pro"
                       : plan.planKey === "business"
-                      ? "Document Workflow"
-                      : "Complete NOAH Workspace"}
+                      ? "Business"
+                      : "Premium"}
                   </h2>
 
-                  <p className="text-zinc-400 mt-3">{plan.desc}</p>
+                  <p className="text-slate-600 mt-3">{plan.desc}</p>
 
                   <div className="mt-8">
-                    <span className="text-6xl font-black">
+                    <span className="text-5xl font-bold">
                       ${plan.price}
                     </span>
 
-                    <span className="text-zinc-500 text-lg">/month</span>
+                    <span className="text-slate-500 text-lg">/month</span>
                   </div>
 
                   <button
@@ -208,10 +214,10 @@ export default function PricingPage() {
                     disabled={loading !== null}
                     className={`mt-8 w-full rounded-xl py-4 font-bold text-lg transition ${
                       featured
-                        ? "bg-gradient-to-r from-[#35D07F] to-[#2DBA70] text-black hover:scale-105"
+                        ? "bg-gradient-to-r from-[#35D07F] to-[#2DBA70] text-white hover:scale-105"
                         : plan.planKey === "free"
-                        ? "bg-zinc-800 hover:bg-zinc-700"
-                        : "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400"
+                        ? "bg-slate-100 hover:bg-slate-200 text-slate-900"
+                        : "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white"
                     }`}
                   >
                     {loading === plan.planKey
@@ -231,7 +237,7 @@ export default function PricingPage() {
                           ✓
                         </div>
 
-                        <span className="text-zinc-300">
+                        <span className="text-slate-700">
                           {feature}
                         </span>
                       </div>
@@ -243,7 +249,7 @@ export default function PricingPage() {
           })}
         </div>
 
-        <div className="mt-20 text-center text-zinc-500 text-sm">
+        <div className="mt-20 text-center text-slate-500 text-sm">
           Secure payments powered by Stripe • Cancel anytime • No hidden fees
         </div>
       </section>

@@ -56,6 +56,7 @@ const PLAN_META: Record<
 
 const navItems = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { label: "AI Writer", to: "/writing-tools", icon: Sparkles },
   { label: "Scanner", to: "/app", icon: ScanLine },
   { label: "Camera", to: "/camera", icon: Camera },
   { label: "Documents", to: "/dashboard#documents", icon: FileText },
@@ -159,7 +160,7 @@ export default function Dashboard() {
         <aside className="hidden w-64 flex-col border-r border-[#DDD2C7] bg-white lg:flex">
           <div className="flex h-20 items-center gap-3 border-b border-[#EEE7E0] px-6">
             <img
-              src="/dashboard.png"
+              src="/logo.png"
               alt="dashboard"
               className="h-10 w-10 rounded-xl object-contain"
             />

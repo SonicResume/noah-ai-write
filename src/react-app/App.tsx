@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import {
   Upload,
   Copy,
@@ -498,17 +498,23 @@ function CameraPage() {
       ) : (
         <ImageCaptureDialogDesktop
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={() => setOpen(false)}
         />
       )}
     </div>
   );
 }
 
+function PublicNavigation() {
+  const { pathname } = useLocation();
+  return ["/dashboard", "/writing-tools", "/app", "/camera"]
+    .includes(pathname) ? null : <Navbar />;
+}
+
 function App() {
   return (
     <BrowserRouter>
-      <Navbar />
+      <PublicNavigation />
 
       <Routes>
 
@@ -530,7 +536,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/logout" element={<Logout />} />
         <Route path="/success" element={<Success />} />
-        <Route path="/writing-tools" element={<WritingTools />} />
+        <Route path="/writing-tools" element={<ProtectedRoute><WritingTools /></ProtectedRoute>} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/blog" element={<FunBlogPostPage />} />

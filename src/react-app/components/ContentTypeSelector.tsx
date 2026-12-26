@@ -3,24 +3,18 @@ import {
   BookOpen,
   FileText,
   FileBarChart,
-  Video,
-  Sparkles,
-  Mic
+
 } from "lucide-react";
 
 const contentTypes = [
-  { id: "blog", label: "Blog", icon: FileText },
-  { id: "article", label: "Article", icon: FileText },
-  { id: "essay", label: "Essay", icon: FileText },
-  { id: "guide", label: "Guide", icon: Book },
+  { id: "document", label: "General Document", icon: FileText },
+  { id: "letter", label: "Correspondence", icon: FileText },
   { id: "report", label: "Report", icon: FileBarChart },
-  { id: "ebook", label: "eBook", icon: BookOpen },
-
-  // 🎬 SCRIPTING
-  { id: "youtube_script", label: "YouTube Script", icon: Video },
-  { id: "tiktok_script", label: "TikTok Script", icon: Sparkles },
-  { id: "reels_script", label: "Reels Script", icon: Sparkles },
-  { id: "podcast_script", label: "Podcast Script", icon: Mic },
+  { id: "business", label: "Business Document", icon: Book },
+  { id: "legal", label: "Legal Document", icon: FileText },
+  { id: "academic", label: "Academic Document", icon: BookOpen },
+  { id: "proposal", label: "Proposal", icon: FileText },
+  { id: "memo", label: "Memorandum", icon: FileText },
 ];
 
 interface ContentTypeSelectorProps {
@@ -32,7 +26,7 @@ export function ContentTypeSelector({ selectedType, onSelect }: ContentTypeSelec
   return (
     <div className="mb-6">
       <h2 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wider">
-        Content Type
+        Document Type
       </h2>
 
       <div className="flex flex-wrap gap-2">

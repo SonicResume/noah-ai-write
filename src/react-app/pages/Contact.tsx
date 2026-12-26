@@ -1,103 +1,63 @@
+
+import ContactForm from "../components/contact/ContactForm";
+
 export default function ContactPage() {
+  const services = [
+    ["Report Preparation", "Clear, professionally structured factual reports."],
+    ["Document Reconstruction", "Reconstruct and organize existing documents."],
+    ["Chronology Preparation", "Arrange records into accurate factual timelines."],
+    ["Document Comparison", "Identify differences and inconsistencies."],
+    ["Document Revision", "Improve clarity, structure and presentation."],
+    ["Confidential Redaction", "Remove designated sensitive information."]
+  ];
+
   return (
-    <div
-      style={{
-        background: "#F7F2EC",
-        minHeight: "100vh",
-        padding: "80px 20px",
-        textAlign: "center",
-        fontFamily: "sans-serif",
-        color: "#171717",
-      }}
-    >
-      {/* HEADER */}
-      <h1
-        style={{
-          fontSize: 40,
-          marginBottom: 10,
-          color: "#171717",
-          fontWeight: 900,
-          letterSpacing: "-1px",
-        }}
-      >
-        Contact 
-      </h1>
+    <main className="min-h-screen bg-slate-50 text-slate-900 px-5 py-16">
+      <header className="max-w-3xl mx-auto text-center mb-12">
+        <span className="text-emerald-700 text-sm font-bold tracking-wide">
+          PERSONALIZED PROFESSIONAL SERVICES
+        </span>
+        <h1 className="text-4xl font-bold mt-4 mb-4 text-[#174e82]">
+          Professional Document Services
+        </h1>
+        <p className="text-slate-600 leading-relaxed">
+          Professional assistance tailored to your document requirements.
+          Submit your request and receive a personalized quotation.
+        </p>
+      </header>
 
-      <p
-        style={{
-          color: "#6B625B",
-          fontWeight: 700,
-          marginBottom: 40,
-          fontSize: 16,
-        }}
-      >
-        Connect with the NOAH AI Visual Scanner team
-      </p>
+      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8 items-start">
+        <section className="bg-white rounded-3xl border border-slate-200 p-8">
+          <h2 className="text-2xl font-bold text-[#174e82] mb-5">
+            How We Can Help
+          </h2>
 
-      {/* CARD */}
-      <div
-        style={{
-          maxWidth: 460,
-          margin: "0 auto",
-          padding: 40,
-          borderRadius: 18,
-          background: "#FFFFFF",
-          border: "1px solid #DDD2C7",
-          boxShadow: "0 20px 50px rgba(66, 45, 30, 0.08)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 18,
-          }}
-        >
-          {/* BUSINESS */}
-          <a
-            href="https://www.sonicresume.com/contact"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "block",
-              padding: 14,
-              borderRadius: 12,
-              border: "1px solid #2DBA70",
-              background: "#35D07F",
-              color: "#07140D",
-              fontWeight: "900",
-              fontSize: 14,
-              textDecoration: "none",
-              boxShadow: "0 8px 20px rgba(53, 208, 127, 0.18)",
-              transition: "0.2s",
-            }}
-          >
-            💼 Contact Support / Business
-          </a>
+          {services.map(([title, description]) => (
+            <div key={title} className="py-4 border-b border-slate-100">
+              <h3 className="font-semibold text-emerald-700">{title}</h3>
+              <p className="text-sm text-slate-600 mt-1">{description}</p>
+            </div>
+          ))}
 
-          {/* FACEBOOK */}
-          <a
-            href="https://www.facebook.com/profile.php?id=61585916721060"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "block",
-              padding: 14,
-              borderRadius: 12,
-              border: "1px solid #DDD2C7",
-              background: "#F1EAE2",
-              color: "#2F241F",
-              fontWeight: "900",
-              fontSize: 14,
-              textDecoration: "none",
-              boxShadow: "0 8px 20px rgba(66, 45, 30, 0.08)",
-              transition: "0.2s",
-            }}
-          >
-            🌍 Facebook Community
-          </a>
-        </div>
+          <p className="text-xs text-slate-500 mt-6">
+            Administrative and editorial services.
+            Legal advice and representation are not provided.
+          </p>
+        </section>
+
+        <ContactForm />
       </div>
-    </div>
+
+      <footer className="text-center mt-10 text-sm">
+        <a className="text-blue-700 mx-3"
+           href="https://www.sonicresume.com/contact">
+          General Support
+        </a>
+        <a className="text-blue-700 mx-3"
+           href="https://www.facebook.com/profile.php?id=61585916721060">
+          Facebook Community
+        </a>
+      </footer>
+    </main>
   );
 }

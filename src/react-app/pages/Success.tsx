@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase";
 
 export default function SuccessPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -13,20 +15,57 @@ export default function SuccessPage() {
       setSessionId(session);
     }
 
-    // Optional: simulate backend confirmation check
-    const timer = setTimeout(() => {
-      setLoading(false);
-      setStatus("Your account has been upgraded 🎉");
-    }, 1200);
+    let cancelled = false;
 
-    return () => clearTimeout(timer);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      try {
+        if (!user) {
+          throw new Error("Please sign in to verify your subscription.");
+        }
+
+        const token = await user.getIdToken();
+
+        const response = await fetch(
+          "https://billing-service-qorj.onrender.com/apps/noah-resume/subscription",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store"
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Subscription verification unavailable.");
+        }
+
+        const membership = await response.json();
+
+        if (!cancelled) {
+          setStatus(
+            ["active", "trialing"].includes(membership.subscriptionStatus)
+              ? "Your subscription is active."
+              : "Subscription not yet confirmed. Please check again shortly."
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setStatus(error instanceof Error ? error.message : "Verification failed.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        
-        <h1 style={styles.title}>Payment Successful 🎉</h1>
+
+        <h1 style={styles.title}>Subscription Status</h1>
 
         <p style={styles.subtitle}>
           {status}
@@ -34,7 +73,7 @@ export default function SuccessPage() {
 
         {loading && (
           <div style={styles.loader}>
-            Processing upgrade...
+            Checking subscription...
           </div>
         )}
 
