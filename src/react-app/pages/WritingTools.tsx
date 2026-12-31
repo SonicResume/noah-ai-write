@@ -283,14 +283,28 @@ export default function WritingTools() {
   };
 
   const exportDocument = async (format: string) => {
-    if (!outputText.trim()) return;
+    const exportText = outputText.trim() ? outputText : inputText;
+    if (!exportText.trim()) return;
 
     if (format === "txt") {
-      handleExport();
+      const blob = new Blob([exportText], {
+        type: "text/plain;charset=utf-8"
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "NOAH-Document.txt";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
 
-    const content = editor?.getJSON().content || [];
+    const content: JSONContent[] = outputText.trim() && editor
+      ? editor.getJSON().content || []
+      : exportText.split("\n").map(line => ({
+          type: "paragraph",
+          content: line ? [{ type: "text", text: line }] : []
+        }));
 
     if (format === "pdf") {
       const pdf = new jsPDF();
@@ -613,8 +627,8 @@ const handleProcess = async () => {
     if (!response.ok) {
       const messages: Record<number, string> = {
         401: "Please sign in to continue.",
-        402: "Your AI usage limit has been reached.",
-        403: "Please check your subscription or remaining AI credits.",
+        402: "Your AI credits are exhausted. Free credits renew daily at midnight UTC.",
+        403: "Your account could not be authorized. Please check your membership.",
         429: "Please wait a moment and try again.",
       };
 
@@ -768,33 +782,7 @@ const handleCopy = async () => {
           </div>
         </details>
 
-        <div
-          className="mb-3 px-4 py-2 border border-border rounded-lg bg-white text-gray-800"
-          onDragOver={e => e.preventDefault()}
-          onDrop={e => {
-            e.preventDefault();
-            if (!importing) void importFiles(Array.from(e.dataTransfer.files));
-          }}
-        >
 
-
-          <input
-            className="w-full text-xs file:mr-4 file:border-0 file:rounded-lg file:bg-green-700 file:text-white file:px-4 file:py-2 file:cursor-pointer"
-            type="file"
-            multiple
-            disabled={importing}
-            accept=".pdf,.docx,.txt,.md,image/*"
-            onChange={e => {
-              void importFiles(Array.from(e.target.files || []));
-              e.target.value = "";
-            }}
-          />
-          {importing && <p>Extracting document text...</p>}
-          {fileNames.map((name, i) => (
-            <p key={i} className="text-sm text-green-700">✓ {name}</p>
-          ))}
-          {fileError && <p className="text-red-600">{fileError}</p>}
-        </div>
 
         {/* Main Content Area */}
 
@@ -905,6 +893,35 @@ const handleCopy = async () => {
 
           {/* Input Section */}
           <div className="space-y-3">
+<h3 className="text-sm font-semibold">Upload Documents</h3>
+<div
+          className="mb-3 px-4 py-2 border border-border rounded-lg bg-white text-gray-800"
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => {
+            e.preventDefault();
+            if (!importing) void importFiles(Array.from(e.dataTransfer.files));
+          }}
+        >
+
+
+          <input
+            className="w-full text-xs file:mr-4 file:border-0 file:rounded-lg file:bg-green-700 file:text-white file:px-4 file:py-2 file:cursor-pointer"
+            type="file"
+            multiple
+            disabled={importing}
+            accept=".pdf,.docx,.txt,.md,image/*"
+            onChange={e => {
+              void importFiles(Array.from(e.target.files || []));
+              e.target.value = "";
+            }}
+          />
+          {importing && <p>Extracting document text...</p>}
+          {fileNames.map((name, i) => (
+            <p key={i} className="text-sm text-green-700">✓ {name}</p>
+          ))}
+          {fileError && <p className="text-red-600">{fileError}</p>}
+        </div>
+
             <div className="flex items-center justify-between min-h-[40px]">
               <label className="text-sm font-medium text-foreground">{selectedTool === "compare" ? "Original Document" : "Source Document"}</label>
               <div className="flex items-center gap-3">
@@ -985,37 +1002,33 @@ const handleCopy = async () => {
         />
       </label>
     )}
-              {outputText.trim() && !isProcessing && (
-                <div className="flex gap-2">
-                  <button onClick={() => exportDocument("docx")}
-                    className="px-3 py-1 rounded bg-green-600 text-white text-xs">
-                    Word
-                  </button>
-                  <button onClick={() => exportDocument("pdf")}
-                    className="px-3 py-1 rounded bg-green-600 text-white text-xs">
-                    PDF
-                  </button>
-                </div>
-              )}
-              {outputText.trim() && !isProcessing && (
-                <div className="flex items-center gap-2">
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  ["docx", "Export Word"],
+                  ["pdf", "Export PDF"],
+                  ["txt", "Export TXT"]
+                ].map(([format, label]) => (
                   <button
+                    key={format}
                     type="button"
-                    onClick={handleCopy}
-                    className="flex items-center gap-1 text-xs text-primary hover:underline font-medium transition-all"
+                    disabled={(!outputText.trim() && !inputText.trim()) || isProcessing}
+                    onClick={() => exportDocument(format)}
+                    className="flex items-center gap-1 px-3 py-2 rounded-lg bg-[#176B45] text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Copy className="w-3 h-3" />
-                    {copied ? "Copied!" : "Copy Output"}
+                    <Download className="w-3.5 h-3.5" />
+                    {label}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => exportDocument("txt")}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground font-medium transition-all"
-                  >
-                    <Download className="w-3 h-3" /> TXT
-                  </button>
-                </div>
-              )}
+                ))}
+                <button
+                  type="button"
+                  disabled={!outputText.trim() || isProcessing}
+                  onClick={handleCopy}
+                  className="px-3 py-2 border rounded-lg text-xs disabled:opacity-40"
+                >
+                  {copied ? "Copied!" : "Copy Output"}
+                </button>
+              </div>
             </div>
 
             <div className="relative">

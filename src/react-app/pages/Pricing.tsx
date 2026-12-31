@@ -11,7 +11,7 @@ const plans = [
     desc: "Turn photos, scans, and handwriting into editable digital text.",
     stripePriceId: null,
     features: [
-      "10 OCR scans per day",
+      "5 free AI requests per day",
       "Extract text from images",
       "Handwritten text recognition",
       "Camera capture",

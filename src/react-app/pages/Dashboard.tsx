@@ -35,22 +35,22 @@ const PLAN_META: Record<
   free: {
     name: "Free",
     price: 0,
-    limit: "10 OCR scans per day",
+    limit: "5 free AI requests per day",
   },
   pro: {
     name: "Pro",
     price: 19,
-    limit: "Unlimited OCR scans",
+    limit: "Monthly AI allowance",
   },
   business: {
     name: "Business",
     price: 29,
-    limit: "Unlimited OCR scans",
+    limit: "Monthly AI allowance",
   },
   premium: {
     name: "Premium",
     price: 49,
-    limit: "Unlimited OCR scans",
+    limit: "Monthly AI allowance",
   },
 };
 
@@ -76,7 +76,7 @@ export default function Dashboard() {
     plan: "free",
     credits: 0,
     dailyScans: 0,
-    dailyLimit: 10,
+    dailyLimit: 5,
     remaining: 10,
   });
 
@@ -120,15 +120,15 @@ export default function Dashboard() {
         const active = ["active", "trialing"].includes(data?.subscriptionStatus) && !data?.accountDeleted && !data?.deletionPending;
         const rawPlan = active ? String(data?.plan || "free").toLowerCase() : "free";
         const plan = Object.hasOwn(PLAN_META, rawPlan) ? rawPlan : "free";
-        const dailyScans = Math.max(0, Number(data?.dailyScans) || 0);
-        const reportedLimit = Number(data?.dailyLimit);
+        const dailyScans = Math.max(0, Number(data?.creditsUsed) || 0);
+        const reportedLimit = Number(data?.dailyCreditLimit);
 
         const dailyLimit =
-          data?.dailyLimit != null &&
+          data?.dailyCreditLimit != null &&
           Number.isFinite(reportedLimit) &&
           reportedLimit > 0
             ? reportedLimit
-            : plan === "free" ? 10 : null;
+            : plan === "free" ? 5 : null;
 
         setBilling({
           plan,
@@ -610,8 +610,8 @@ export default function Dashboard() {
 
                     <p className="mt-1 text-sm text-[#8A7D72]">
                       {billing.dailyLimit === null
-                        ? "Unlimited OCR scans"
-                        : `${billing.dailyScans} of ${billing.dailyLimit} scans today`}
+                        ? "Monthly AI allowance"
+                        : `${billing.dailyScans} of ${billing.dailyLimit} AI requests today`}
                     </p>
                   </div>
 
@@ -621,11 +621,11 @@ export default function Dashboard() {
                 {billing.dailyLimit === null ? (
                   <div className="mt-6 rounded-xl bg-[#EAFBF1] px-4 py-4">
                     <p className="font-bold text-[#16824A]">
-                      Unlimited OCR scans
+                      Monthly AI allowance
                     </p>
 
                     <p className="mt-1 text-sm text-[#4F443D]">
-                      {billing.dailyScans} scans recorded today.
+                      {billing.dailyScans} AI credits used this billing period.
                     </p>
                   </div>
                 ) : (
@@ -659,7 +659,7 @@ export default function Dashboard() {
                         </p>
 
                         <p className="mt-1 text-sm text-red-600">
-                          Upgrade to Pro for unlimited OCR scans.
+                          Free AI credits renew daily. Upgrade for more credits.
                         </p>
 
                         <Link
