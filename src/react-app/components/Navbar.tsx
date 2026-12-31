@@ -83,6 +83,13 @@ export default function Navbar() {
           </Link>
         </div>
       </div>
+      <details className="relative">
+  <summary className="cursor-pointer">Free Apps</summary>
+  <div className="absolute right-0 z-50 w-48 rounded-lg border bg-white p-3 text-slate-900 shadow-lg">
+    <a className="block py-2" href="https://noah-invoice.vercel.app" target="_blank" rel="noopener noreferrer">NOAH Invoice</a>
+    <a className="block py-2" href="https://aura-maze-games.vercel.app" target="_blank" rel="noopener noreferrer">Aura Games</a>
+  </div>
+</details>
     </nav>
   );
 }

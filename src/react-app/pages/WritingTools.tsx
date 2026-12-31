@@ -508,53 +508,56 @@ useEffect(() => {
   setComparison(null);
 }, [inputText, outputText, selectedTool]);
 
-const compareDocuments = async () => {
+const compareDocuments = () => {
+  const a = inputText.trim().split(/\s+/);
+  const b = outputText.trim().split(/\s+/);
+
   if (!inputText.trim() || !outputText.trim()) {
     alert("Upload both documents first.");
     return;
   }
 
-  setIsProcessing(true);
-  setComparison(null);
-
-  try {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Please sign in.");
-
-    const token = await user.getIdToken();
-    const API_URL =
-      import.meta.env.VITE_API_URL ||
-      "https://my-backend-1-qdhh.onrender.com";
-
-    const response = await fetch(`${API_URL}/api/writer/compare`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        original: inputText,
-        revised: outputText
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !Array.isArray(data.result)) {
-      throw new Error(data.error || "Comparison failed.");
-    }
-
-    setComparison(data.result);
-  } catch (error) {
-    alert(error instanceof Error ? error.message : "Comparison failed.");
-  } finally {
-    setIsProcessing(false);
+  if (a.length > 3000 || b.length > 3000) {
+    alert("Comparison supports up to 3,000 words per document.");
+    return;
   }
+
+  const dp = Array.from(
+    {length: a.length + 1},
+    () => new Uint16Array(b.length + 1)
+  );
+
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j]
+        ? dp[i + 1][j + 1] + 1
+        : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+
+  const result: NonNullable<typeof comparison> = [];
+  let i = 0, j = 0;
+
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      result.push({kind: "same", text: a[i++]});
+      j++;
+    } else if (
+      j < b.length &&
+      (i === a.length || dp[i][j + 1] > dp[i + 1][j])
+    ) {
+      result.push({kind: "added", text: b[j++]});
+    } else {
+      result.push({kind: "removed", text: a[i++]});
+    }
+  }
+
+  setComparison(result);
 };
 
 const handleProcess = async () => {
   if (selectedTool === "compare") {
-    await compareDocuments();
+    compareDocuments();
     return;
   }
 
@@ -580,7 +583,9 @@ const handleProcess = async () => {
   const payload = {
     text: inputText,
     tool: selectedTool,
-    contentType: selectedContentType,
+    contentType: selectedTool === "grammar"
+      ? selectedContentType + ". STRICT GRAMMAR CORRECTION: Fix grammar, spelling and punctuation only. Preserve original wording and meaning. Return only corrected text. No headings, explanations or paraphrasing."
+      : selectedContentType,
     instructions: instructions.trim(),
     ...(selectedTool === "tone" ? { tone: selectedTone } : {}),
     ...(selectedTool === "translate" ? { language: selectedLanguage } : {}),
@@ -588,7 +593,11 @@ const handleProcess = async () => {
 
   try {
     const user = auth.currentUser;
-    if (!user) throw new Error("Please sign in.");
+
+    if (!user) {
+      throw new Error("Please sign in to continue.");
+    }
+
     const token = await user.getIdToken();
 
     const response = await fetch(`${API_URL}/api/writer/ai`, {
@@ -602,8 +611,16 @@ const handleProcess = async () => {
     });
 
     if (!response.ok) {
+      const messages: Record<number, string> = {
+        401: "Please sign in to continue.",
+        402: "Your AI usage limit has been reached.",
+        403: "Please check your subscription or remaining AI credits.",
+        429: "Please wait a moment and try again.",
+      };
+
       throw new Error(
-        `AI service error (${response.status}): ${await response.text()}`
+        messages[response.status] ||
+        "AI service temporarily unavailable. Please try again."
       );
     }
 
@@ -613,7 +630,16 @@ const handleProcess = async () => {
       throw new Error("The AI service returned an empty response.");
     }
 
-    setOutputText(data.result);
+    let result = String(data.result).trim();
+
+    if (selectedTool === "grammar") {
+      result = result
+        .replace(/^(?:I['’]?ll correct the grammar for you|Here is the (?:corrected|rewritten) text|The corrected text is|Grammar correction|Corrected sentence|Corrected text|Corrected version|Grammar corrected)[.:]?\s*/i, "")
+        .replace(/\n\s*\(?(?:I fixed|I corrected|I changed|I made a few minor adjustments|Explanation:|Changes made:)[\s\S]*$/i, "")
+        .trim();
+    }
+
+    setOutputText(result);
    } catch (error: unknown) {
       if (error instanceof DOMException && error.name === "AbortError") {
        setOutputText(

@@ -24,7 +24,7 @@ const plans = [
     planKey: "pro",
     price: 19,
     desc: "Extract text, then use AI to rewrite, improve, summarize, and translate it.",
-    stripePriceId: "price_1TbF9BPE4wCsfg732ScUJfmc",
+    stripePriceId: "price_1UrV2xPE4wCsfg73GYyUFa8F",
     features: [
       "Unlimited OCR scans",
       "Handwriting-to-text",
@@ -40,7 +40,7 @@ const plans = [
     planKey: "business",
     price: 29,
     desc: "Turn documents into usable text and move directly into AI-powered writing and translation.",
-    stripePriceId: "price_1TnzrFPE4wCsfg73xSOMZNuH",
+    stripePriceId: "price_1UrV6yPE4wCsfg73v2btA5Le",
     features: [
       "Everything in Pro",
       "High-volume OCR",
@@ -56,7 +56,7 @@ const plans = [
     planKey: "premium",
     price: 49,
     desc: "Capture → OCR → Edit → Write → Translate — all in one workflow.",
-    stripePriceId: "price_1TGwAJPE4wCsfg73gMQlv8Ph",
+    stripePriceId: "price_1UrV84PE4wCsfg73BufS9XQj",
     features: [
       "Everything in Business",
       "Unlimited OCR",
@@ -80,7 +80,9 @@ export default function PricingPage() {
     return;
   }
 
-  if (!auth.currentUser?.email) {
+  await auth.authStateReady();
+  const account = auth.currentUser;
+  if (!account?.email) {
     window.location.href = "/login";
     return;
   }
@@ -88,21 +90,20 @@ export default function PricingPage() {
   setLoading(plan.planKey);
 
   try {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Please sign in.");
-    const token = await user.getIdToken();
-
     const res = await fetch(
-      "https://billing-service-qorj.onrender.com/apps/noah-resume/checkout",
+      "https://billing-service-qorj.onrender.com/apps/noah-ai-writer/checkout",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${await account.getIdToken(true)}`,
         },
         body: JSON.stringify({
           price_id: plan.stripePriceId,
-          client: "noah-ai-writer",
+          email: account.email,
+          plan: plan.planKey,
+          success_url: `${window.location.origin}/success`,
+          cancel_url: `${window.location.origin}/pricing`,
         }),
       }
     );
@@ -130,7 +131,11 @@ export default function PricingPage() {
     }
 
     sessionStorage.setItem("noah_pending_plan", plan.planKey);
-    window.location.href = data.url;
+    const url = new URL(data.url);
+    if (url.origin !== "https://checkout.stripe.com") {
+      throw new Error("Invalid checkout address.");
+    }
+    window.location.assign(url.href);
   } catch (err) {
     console.error("Checkout error:", err);
     alert(

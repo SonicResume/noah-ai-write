@@ -1,94 +1,21 @@
-import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../firebase";
-
 export default function SuccessPage() {
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState("Verifying payment...");
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const session = params.get("session_id");
-
-    if (session) {
-      setSessionId(session);
-    }
-
-    let cancelled = false;
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      try {
-        if (!user) {
-          throw new Error("Please sign in to verify your subscription.");
-        }
-
-        const token = await user.getIdToken();
-
-        const response = await fetch(
-          "https://billing-service-qorj.onrender.com/apps/noah-resume/subscription",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-            cache: "no-store"
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Subscription verification unavailable.");
-        }
-
-        const membership = await response.json();
-
-        if (!cancelled) {
-          setStatus(
-            ["active", "trialing"].includes(membership.subscriptionStatus)
-              ? "Your subscription is active."
-              : "Subscription not yet confirmed. Please check again shortly."
-          );
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setStatus(error instanceof Error ? error.message : "Verification failed.");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, []);
+  const params = new URLSearchParams(window.location.search);
+  const session = params.get("session_id");
 
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-
-        <h1 style={styles.title}>Subscription Status</h1>
-
+        <h1 style={styles.title}>
+          {session ? "Checkout Complete" : "Payment Status"}
+        </h1>
         <p style={styles.subtitle}>
-          {status}
+          {session
+            ? "Return to your dashboard to check your current subscription status."
+            : "No checkout confirmation was received."}
         </p>
-
-        {loading && (
-          <div style={styles.loader}>
-            Checking subscription...
-          </div>
-        )}
-
-        {!loading && (
-          <a href="/dashboard" style={styles.button}>
-            Go to Dashboard
-          </a>
-        )}
-
-        {sessionId && (
-          <p style={styles.session}>
-            Session ID: {sessionId}
-          </p>
-        )}
-
+        <a href="/dashboard" style={styles.button}>
+          Go to Dashboard
+        </a>
       </div>
     </div>
   );

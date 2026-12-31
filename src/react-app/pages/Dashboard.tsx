@@ -62,7 +62,7 @@ const navItems = [
   { label: "Documents", to: "/dashboard#documents", icon: FileText },
   { label: "History", to: "/dashboard#history", icon: History },
   { label: "Usage", to: "/dashboard#usage", icon: BarChart3 },
-  { label: "Billing", to: "/pricing", icon: CreditCard },
+  { label: "Billing", to: "/dashboard#billing", icon: CreditCard },
   { label: "Settings", to: "/dashboard#settings", icon: Settings },
 ];
 
@@ -82,6 +82,12 @@ export default function Dashboard() {
 
   const [loading, setLoading] = useState(true);
 
+  const billingEmail = user?.email ||
+    user?.providerData.find(
+      p => p.providerId === "google.com"
+    )?.email || "";
+
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
@@ -96,14 +102,13 @@ export default function Dashboard() {
   }, [navigate]);
 
   useEffect(() => {
-    if (!user?.email) return;
+    if (!user) return;
 
     const loadBilling = async () => {
       try {
         const response = await fetch(
-          `https://billing-service-qorj.onrender.com/user/${encodeURIComponent(
-            user.email
-          )}`
+          "https://billing-service-qorj.onrender.com/apps/noah-ai-writer/subscription",
+          { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: "no-store" }
         );
 
         if (!response.ok) {
@@ -112,14 +117,27 @@ export default function Dashboard() {
 
         const data = await response.json();
 
+        const active = ["active", "trialing"].includes(data?.subscriptionStatus) && !data?.accountDeleted && !data?.deletionPending;
+        const rawPlan = active ? String(data?.plan || "free").toLowerCase() : "free";
+        const plan = Object.hasOwn(PLAN_META, rawPlan) ? rawPlan : "free";
+        const dailyScans = Math.max(0, Number(data?.dailyScans) || 0);
+        const reportedLimit = Number(data?.dailyLimit);
+
+        const dailyLimit =
+          data?.dailyLimit != null &&
+          Number.isFinite(reportedLimit) &&
+          reportedLimit > 0
+            ? reportedLimit
+            : plan === "free" ? 10 : null;
+
         setBilling({
-          plan: String(data?.plan || "free").toLowerCase(),
+          plan,
           credits: Number(data?.credits || 0),
-          dailyScans: Number(data?.dailyScans || 0),
-          dailyLimit:
-            data?.dailyLimit == null ? null : Number(data.dailyLimit),
-          remaining:
-            data?.remaining == null ? null : Number(data.remaining),
+          dailyScans,
+          dailyLimit,
+          remaining: dailyLimit === null
+            ? null
+            : Math.max(0, dailyLimit - dailyScans),
         });
       } catch (error) {
         console.error("Billing status error:", error);
@@ -127,7 +145,7 @@ export default function Dashboard() {
     };
 
     loadBilling();
-  }, [user?.email]);
+  }, [user]);
 
   const currentPlan = PLAN_META[billing.plan] ?? PLAN_META.free;
 
@@ -135,6 +153,127 @@ export default function Dashboard() {
     currentPlan.name === "Free"
       ? "Free account"
       : "Paid plan entitlement";
+
+  const [selectedPlan, setSelectedPlan] = useState("pro");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [confirmedNewSubscription, setConfirmedNewSubscription] = useState(false);
+
+  const checkoutPrices: Record<string, string> = {
+    pro: "price_1UrV2xPE4wCsfg73GYyUFa8F",
+    business: "price_1UrV6yPE4wCsfg73v2btA5Le",
+    premium: "price_1UrV84PE4wCsfg73BufS9XQj",
+  };
+
+  const startCheckout = async () => {
+    if (checkoutLoading) return;
+
+    if (billing.plan !== "free") {
+      alert("You already have a paid plan. Contact billing support to manage your subscription.");
+      return;
+    }
+
+    if (!confirmedNewSubscription) return;
+
+    setCheckoutLoading(true);
+
+    try {
+      await auth.authStateReady();
+      const account = auth.currentUser;
+
+      if (!account) {
+        throw new Error("No authenticated account found.");
+      }
+
+      await account.reload();
+      const token = await account.getIdToken(true);
+
+      const checkoutEmail = account.email ||
+        account.providerData.find(
+          p => p.providerId === "google.com"
+        )?.email;
+
+      if (!checkoutEmail) {
+        throw new Error("No billing email available.");
+      }
+
+      setUser(account);
+
+      const response = await fetch(
+        "https://billing-service-qorj.onrender.com/apps/noah-ai-writer/checkout",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            price_id: checkoutPrices[selectedPlan],
+            email: checkoutEmail,
+            plan: selectedPlan,
+            success_url: `${window.location.origin}/success`,
+            cancel_url: `${window.location.origin}/dashboard`,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.url) {
+        throw new Error("Unable to open checkout.");
+      }
+
+      const url = new URL(data.url);
+
+      if (url.origin !== "https://checkout.stripe.com") {
+        throw new Error("Invalid checkout address.");
+      }
+
+      sessionStorage.setItem("noah_pending_plan", selectedPlan);
+      window.location.assign(url.href);
+
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Checkout unavailable.");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const [portalLoading, setPortalLoading] = useState(false);
+
+  const openBillingPortal = async () => {
+    if (portalLoading) return;
+    setPortalLoading(true);
+
+    try {
+      const account = auth.currentUser;
+      if (!account) throw new Error("Please sign in.");
+
+      const response = await fetch(
+        "https://billing-service-qorj.onrender.com/apps/noah-writer/portal",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${await account.getIdToken(true)}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.url) {
+        throw new Error("Billing portal unavailable. Contact support.");
+      }
+
+      const url = new URL(data.url);
+
+      if (url.origin !== "https://billing.stripe.com") {
+        throw new Error("Invalid billing portal address.");
+      }
+
+      window.location.assign(url.href);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Billing portal unavailable.");
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -236,7 +375,7 @@ export default function Dashboard() {
               <div className="hidden items-center gap-3 rounded-xl border border-[#DDD2C7] bg-[#F7F2EC] px-3 py-2 sm:flex">
                 <UserRound className="h-4 w-4 text-[#6B625B]" />
                 <span className="max-w-[240px] truncate text-sm font-semibold text-[#4F443D]">
-                  {user.email}
+                  {billingEmail}
                 </span>
               </div>
             </div>
@@ -306,9 +445,9 @@ export default function Dashboard() {
                   icon: FileText,
                 },
                 {
-                  label: "Today's scans",
-                  value: billing.dailyScans,
-                  icon: BarChart3,
+                  label: "AI credits remaining",
+                  value: billing.credits.toLocaleString(),
+                  icon: Sparkles,
                 },
                 {
                   label: "Current plan",
@@ -360,12 +499,47 @@ export default function Dashboard() {
                   </p>
                 </div>
 
-                <Link
-                  to="/pricing"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#35D07F] px-5 py-3 font-bold text-[#07140D]"
-                >
-                  Manage Plan
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  {billing.plan === "free" ? (
+                    <>
+                      <label className="flex w-full items-center gap-2 text-sm text-[#6B625B]">
+                        <input
+                          type="checkbox"
+                          checked={confirmedNewSubscription}
+                          onChange={(e) => setConfirmedNewSubscription(e.target.checked)}
+                        />
+                        I am purchasing a new subscription.
+                      </label>
+                      <select
+                        value={selectedPlan}
+                        onChange={(e) => setSelectedPlan(e.target.value)}
+                        disabled={checkoutLoading}
+                        className="rounded-xl border border-[#DDD2C7] bg-white px-4 py-3 font-semibold"
+                      >
+                        <option value="pro">Pro — $19/month</option>
+                        <option value="business">Business — $29/month</option>
+                        <option value="premium">Premium — $49/month</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={startCheckout}
+                        disabled={checkoutLoading || !confirmedNewSubscription}
+                        className="disabled:opacity-50 rounded-xl bg-[#35D07F] px-5 py-3 font-bold text-[#07140D]"
+                      >
+                        {checkoutLoading ? "Opening checkout..." : "Proceed to Checkout"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={openBillingPortal}
+                      disabled={portalLoading}
+                      className="rounded-xl bg-[#35D07F] px-5 py-3 font-bold text-[#07140D] disabled:opacity-50"
+                    >
+                      {portalLoading ? "Opening portal..." : "Manage Subscription"}
+                    </button>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -489,7 +663,7 @@ export default function Dashboard() {
                         </p>
 
                         <Link
-                          to="/pricing"
+                          to="/dashboard#billing"
                           className="mt-3 inline-flex rounded-lg bg-[#35D07F] px-4 py-2 text-sm font-bold text-[#07140D]"
                         >
                           Upgrade to Pro
@@ -529,7 +703,7 @@ export default function Dashboard() {
                   <h3 className="text-xl font-black">Account</h3>
 
                   <p className="mt-1 text-sm text-[#8A7D72]">
-                    {user.email}
+                    {billingEmail}
                   </p>
                 </div>
 
