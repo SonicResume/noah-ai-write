@@ -784,6 +784,34 @@ const handleCopy = async () => {
 
 
 
+        <div
+          className="mb-3 px-4 py-2 border border-border rounded-lg bg-white text-gray-800"
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => {
+            e.preventDefault();
+            if (!importing) void importFiles(Array.from(e.dataTransfer.files));
+          }}
+        >
+
+
+          <input
+            className="w-full text-xs file:mr-4 file:border-0 file:rounded-lg file:bg-green-700 file:text-white file:px-4 file:py-2 file:cursor-pointer"
+            type="file"
+            multiple
+            disabled={importing}
+            accept=".pdf,.docx,.txt,.md,image/*"
+            onChange={e => {
+              void importFiles(Array.from(e.target.files || []));
+              e.target.value = "";
+            }}
+          />
+          {importing && <p>Extracting document text...</p>}
+          {fileNames.map((name, i) => (
+            <p key={i} className="text-sm text-green-700">✓ {name}</p>
+          ))}
+          {fileError && <p className="text-red-600">{fileError}</p>}
+        </div>
+
         {/* Main Content Area */}
 
         <div className="mb-3 rounded-lg border border-border bg-card p-2">
@@ -893,34 +921,7 @@ const handleCopy = async () => {
 
           {/* Input Section */}
           <div className="space-y-3">
-<h3 className="text-sm font-semibold">Upload Documents</h3>
-<div
-          className="mb-3 px-4 py-2 border border-border rounded-lg bg-white text-gray-800"
-          onDragOver={e => e.preventDefault()}
-          onDrop={e => {
-            e.preventDefault();
-            if (!importing) void importFiles(Array.from(e.dataTransfer.files));
-          }}
-        >
 
-
-          <input
-            className="w-full text-xs file:mr-4 file:border-0 file:rounded-lg file:bg-green-700 file:text-white file:px-4 file:py-2 file:cursor-pointer"
-            type="file"
-            multiple
-            disabled={importing}
-            accept=".pdf,.docx,.txt,.md,image/*"
-            onChange={e => {
-              void importFiles(Array.from(e.target.files || []));
-              e.target.value = "";
-            }}
-          />
-          {importing && <p>Extracting document text...</p>}
-          {fileNames.map((name, i) => (
-            <p key={i} className="text-sm text-green-700">✓ {name}</p>
-          ))}
-          {fileError && <p className="text-red-600">{fileError}</p>}
-        </div>
 
             <div className="flex items-center justify-between min-h-[40px]">
               <label className="text-sm font-medium text-foreground">{selectedTool === "compare" ? "Original Document" : "Source Document"}</label>
