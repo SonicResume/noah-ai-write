@@ -55,6 +55,7 @@ const languages = ["Spanish", "French", "German", "Italian", "Portuguese", "Japa
 export default function WritingTools() {
   const [selectedTool, setSelectedTool] = useState<Tool>("rewrite");
   const [inputText, setInputText] = useState("");
+  const [revisedText, setRevisedText] = useState("");
   const [instructions, setInstructions] = useState("");
   const [outputText, setPlainOutput] = useState("");
   const [outputRich, setOutputRich] = useState<JSONContent | null>(null);
@@ -234,6 +235,7 @@ export default function WritingTools() {
       }
       if (target === "source" && files.length === 2) {
         setInputText("");
+        setRevisedText("");
         setOutputText("");
         setFileNames([]);
       }
@@ -280,7 +282,7 @@ export default function WritingTools() {
 
         if (selectedTool === "compare") {
           if (target === "revised" || index === 1) {
-            setOutputText(text);
+            setRevisedText(text);
           } else {
             setInputText(text);
             setFileNames([file.name]);
@@ -526,6 +528,7 @@ export default function WritingTools() {
   }, []);
 
   const handleReset = () => {
+    setRevisedText("");
     setFileNames([]);
     setFileError("");
     setInputText("");
@@ -539,13 +542,13 @@ const [comparison, setComparison] = useState<
 
 useEffect(() => {
   setComparison(null);
-}, [inputText, outputText, selectedTool]);
+}, [inputText, revisedText, selectedTool]);
 
 const compareDocuments = () => {
   const a = inputText.trim().split(/\s+/);
-  const b = outputText.trim().split(/\s+/);
+  const b = revisedText.trim().split(/\s+/);
 
-  if (!inputText.trim() || !outputText.trim()) {
+  if (!inputText.trim() || !revisedText.trim()) {
     alert("Upload both documents first.");
     return;
   }
@@ -983,7 +986,7 @@ const handleCopy = async () => {
               <button
                 type="button"
                 onClick={handleReset}
-                disabled={!inputText && !outputText}
+                disabled={!inputText && !outputText && !revisedText}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium border border-border rounded-lg bg-card text-foreground hover:bg-accent hover:text-accent-foreground active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 <RotateCcw className="w-4 h-4" /> Reset
@@ -993,7 +996,7 @@ const handleCopy = async () => {
                 type="button"
                 onClick={handleProcess}
                 disabled={isProcessing || importing || !inputText.trim() ||
-      (selectedTool === "compare" && !outputText.trim())}
+      (selectedTool === "compare" && !revisedText.trim())}
                 className="flex items-center gap-2 px-5 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
               >
                 {isProcessing ? (
@@ -1107,10 +1110,19 @@ const handleCopy = async () => {
                     Write your document here...
                   </div>
                 )}
-              <EditorContent
+              {selectedTool === "compare" ? (
+      <textarea
+        value={revisedText}
+        onChange={e => setRevisedText(e.target.value)}
+        placeholder="Upload or paste the revised document..."
+        className="w-full h-[clamp(320px,58vh,650px)] p-5 bg-card text-foreground resize-none outline-none"
+      />
+    ) : (
+      <EditorContent
                 editor={editor}
                 className="block w-full h-[clamp(320px,58vh,650px)] overflow-y-auto p-5 bg-card border border-border border-t-0 rounded-b-xl custom-scrollbar"
               />
+    )}
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground px-2 py-2">
                 <span>{wordCount} Words Out</span>
