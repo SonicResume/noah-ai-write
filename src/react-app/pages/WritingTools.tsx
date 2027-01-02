@@ -226,7 +226,19 @@ export default function WritingTools() {
   const importFiles = async (files: File[], target: "source" | "revised" = "source") => {
     setImporting(true);
     setFileError("");
-    for (const file of files) {
+    if (selectedTool === "compare") {
+      if (files.length > (target === "source" ? 2 : 1)) {
+        setFileError("Select only an original and a revised document.");
+        setImporting(false);
+        return;
+      }
+      if (target === "source" && files.length === 2) {
+        setInputText("");
+        setOutputText("");
+        setFileNames([]);
+      }
+    }
+    for (const [index, file] of files.entries()) {
       try {
         let text = "";
         const ext = file.name.split(".").pop()?.toLowerCase();
@@ -266,7 +278,14 @@ export default function WritingTools() {
           throw new Error("No readable text found");
         }
 
-        if (target === "revised") {
+        if (selectedTool === "compare") {
+          if (target === "revised" || index === 1) {
+            setOutputText(text);
+          } else {
+            setInputText(text);
+            setFileNames([file.name]);
+          }
+        } else if (target === "revised") {
           setOutputText(text);
         } else {
           setInputText(previous =>
@@ -734,7 +753,12 @@ const handleCopy = async () => {
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => setSelectedTool(tool.id)}
+                onClick={() => {
+                  if (tool.id === "compare" && selectedTool !== "compare") {
+                    handleReset();
+                  }
+                  setSelectedTool(tool.id);
+                }}
                 className={`flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-left ${
                   selectedTool === tool.id
                     ? "bg-[#176B45] text-white"
