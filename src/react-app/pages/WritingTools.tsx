@@ -1041,9 +1041,9 @@ const handleCopy = async () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 {[
-                  ["docx", "Export Word"],
-                  ["pdf", "Export PDF"],
-                  ["txt", "Export TXT"]
+                  ["docx", "Word"],
+                  ["pdf", "PDF"],
+                  ["txt", "TXT"]
                 ].map(([format, label]) => (
                   <button
                     key={format}
