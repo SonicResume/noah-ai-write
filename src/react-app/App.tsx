@@ -339,7 +339,7 @@ function MainContent() {
                       <div className="mt-6">
                         <button
                           onClick={handleRunOCR}
-                          className="upload-button px-6 py-3 text-lg font-medium rounded-xl"
+                          className="!bg-blue-600 hover:!bg-blue-700 !text-white px-8 py-3 rounded-lg font-semibold shadow-md upload-button px-6 py-3 text-lg font-medium rounded-xl"
                         >
                           Run OCR
                         </button>
