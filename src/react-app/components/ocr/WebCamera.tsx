@@ -100,8 +100,12 @@ export const WebCamera = forwardRef<WebCameraHandler, WebCameraProps>(
       if (!video || !canvas) return null;
       if (video.readyState < 2) return null; // not ready yet
 
-      return new Promise<File>((resolve) => {
-        const context = canvas.getContext("2d")!;
+      return new Promise<File>((resolve, reject) => {
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("Unable to initialize image capture."));
+          return;
+        }
 
         const width = video.videoWidth || 640;
         const height = video.videoHeight || 480;
@@ -114,7 +118,10 @@ export const WebCamera = forwardRef<WebCameraHandler, WebCameraProps>(
 
         canvas.toBlob(
           async (blob) => {
-            if (!blob) return;
+            if (!blob) {
+              reject(new Error("Unable to capture image. Please retry."));
+              return;
+            }
 
             const file = new File(
               [blob],

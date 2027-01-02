@@ -40,6 +40,9 @@ export default function ScanWithNoah({
 
     try {
       const file = await cameraRef.current.capture();
+      if (!file) {
+        throw new Error("Camera is not ready. Please wait and retry.");
+      }
 
       const service = ModelService.getInstance();
       const result = await service.processImage(file);
@@ -67,13 +70,15 @@ export default function ScanWithNoah({
     const nextMode: FacingMode =
       facingMode === "environment" ? "user" : "environment";
 
-    cameraRef.current?.switch();
+    void cameraRef.current?.switch(nextMode).catch(
+      (err) => setError(String(err))
+    );
     setFacingMode(nextMode);
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-card border border-border shadow-2xl">
+    <div className="fixed inset-0 z-[9999] overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-card border border-border shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
             <h2 className="font-semibold text-foreground">Scan with NOAH</h2>
@@ -84,8 +89,10 @@ export default function ScanWithNoah({
 
           <button
             type="button"
-            onClick={onClose}
-            disabled={isScanning}
+            onClick={() => {
+              cameraRef.current?.stop();
+              onClose();
+            }}
             className="p-2 rounded-lg hover:bg-accent disabled:opacity-50"
             aria-label="Close scanner"
           >
@@ -99,6 +106,7 @@ export default function ScanWithNoah({
               ref={cameraRef}
               captureType="jpeg"
               captureQuality={0.9}
+              onError={(err) => setError(err.message)}
               className="w-full h-full object-cover"
             />
 
