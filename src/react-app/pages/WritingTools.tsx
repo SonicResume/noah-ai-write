@@ -600,7 +600,9 @@ const handleProcess = async () => {
     contentType: selectedTool === "grammar"
       ? selectedContentType + ". STRICT GRAMMAR CORRECTION: Fix grammar, spelling and punctuation only. Preserve original wording and meaning. Return only corrected text. No headings, explanations or paraphrasing."
       : selectedContentType,
-    instructions: instructions.trim(),
+    instructions: selectedTool === "tone"
+      ? [instructions.trim(), "STRICT TONE ADJUSTMENT: Change only the tone and style. Preserve original meaning, facts, intent and approximate length. Do not add new requests, claims, deadlines, headings, greetings or signatures. Return only the revised text."].filter(Boolean).join("\n")
+      : instructions.trim(),
     ...(selectedTool === "tone" ? { tone: selectedTone } : {}),
     ...(selectedTool === "translate" ? { language: selectedLanguage } : {}),
   };
