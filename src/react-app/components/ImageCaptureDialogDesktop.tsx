@@ -94,8 +94,16 @@ export function ImageCaptureDialogDesktop({
 
     window.dispatchEvent(new Event("scribelens-history-updated"));
 
+    images.forEach(image => URL.revokeObjectURL(image.url));
+    setImages([]);
+    cameraRef.current?.stop();
+    onOpenChange();
+
   } catch (error) {
     console.error("Failed to save images:", error);
+    window.alert(
+      "Unable to save images. Browser storage may be full. Please try again."
+    );
   } finally {
     setIsSaving(false);
   }
@@ -106,20 +114,12 @@ export function ImageCaptureDialogDesktop({
    * if there are unsaved images to prevent data loss.
    */
   const handleClose = () => {
-    if (images.length > 0 && !isSaving) {
-      if (
-        !window.confirm(
-          "You have unsaved images. Are you sure you want to close?"
-        )
-      ) {
-        return;
-      }
-    }
-      setImages([]);
-    // Release the camera so the device LED turns off and the hardware is
-    // available to other components / tabs.
+    if (isSaving) return;
     cameraRef.current?.stop();
-    onOpenChange?.();
+    images.forEach(image => URL.revokeObjectURL(image.url));
+    setImages([]);
+    setCameraError(false);
+    onOpenChange();
   };
 
   /**
@@ -269,6 +269,7 @@ export function ImageCaptureDialogDesktop({
             <div className="sticky bottom-0 bg-white p-3 sm:p-4 border-t border-slate-200 flex gap-2 flex-none">
               <Button
                 variant="outline"
+                type="button"
                 onClick={handleClose}
                 disabled={isSaving}
                 className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-50 font-medium bg-transparent cursor-pointer"
@@ -276,6 +277,7 @@ export function ImageCaptureDialogDesktop({
                 Cancel
               </Button>
               <Button
+                type="button"
                 onClick={handleSave}
                 disabled={images.length === 0 || isSaving}
                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base py-2 sm:py-3 cursor-pointer"
