@@ -795,7 +795,11 @@ const handleCopy = async () => {
           onSelect={setSelectedContentType}
         />
 
-        {/* Additional Options for Tone/Translate */}
+          </div>
+        </details>
+
+        <div className="mt-3 mb-3">
+{/* Additional Options for Tone/Translate */}
         {selectedTool === "tone" && (
           <ToneSelector
             tones={tones}
@@ -810,10 +814,8 @@ const handleCopy = async () => {
             onSelect={setSelectedLanguage}
           />
         )}
+        </div>
 
-
-          </div>
-        </details>
 
 
 
