@@ -183,6 +183,13 @@ function MainContent() {
       const modelService = ModelService.getInstance();
       const result = await modelService.processImage(imageFile);
 
+      if (!result.text?.trim()) {
+        setOcrResult(null);
+        setEditableText('');
+        setProcessingStatus('No text found. Please capture or upload an image containing readable text.');
+        return;
+      }
+
       const newResult = {
         text: result.text,
         confidence: result.confidence,
@@ -356,6 +363,12 @@ function MainContent() {
                   <p className="mt-4 text-lg text-[var(--text-brown)] opacity-70">
                     {processingStatus}
                   </p>
+                </div>
+              )}
+
+              {!isProcessing && !ocrResult && processingStatus && (
+                <div role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-center font-medium text-amber-900">
+                  {processingStatus}
                 </div>
               )}
 
