@@ -549,15 +549,15 @@ useEffect(() => {
 }, [inputText, revisedText, selectedTool]);
 
 const compareDocuments = () => {
-  const a = inputText.trim().split(/\s+/);
-  const b = revisedText.trim().split(/\s+/);
+  const a = inputText.trim().match(/[^\s]+[ \t]*|\r?\n|[ \t]+/g) || [];
+  const b = revisedText.trim().match(/[^\s]+[ \t]*|\r?\n|[ \t]+/g) || [];
 
   if (!inputText.trim() || !revisedText.trim()) {
     alert("Upload both documents first.");
     return;
   }
 
-  if (a.length > 3000 || b.length > 3000) {
+  if (inputText.trim().split(/\s+/).length > 3000 || revisedText.trim().split(/\s+/).length > 3000) {
     alert("Comparison supports up to 3,000 words per document.");
     return;
   }
@@ -1109,7 +1109,7 @@ const handleCopy = async () => {
               </div>
 
               <div className="relative">
-                {editor?.isEmpty && (
+                {selectedTool !== "compare" && editor?.isEmpty && (
                   <div className="absolute top-5 left-5 text-sm text-muted-foreground pointer-events-none">
                     Write your document here...
                   </div>
@@ -1163,7 +1163,7 @@ const handleCopy = async () => {
         </span>
       </div>
 
-      <div className="overflow-y-auto min-h-0 leading-relaxed border rounded-lg p-4">
+      <div className="overflow-y-auto min-h-0 leading-relaxed whitespace-pre-wrap break-words border rounded-lg p-4">
         {comparison.map((part, index) => (
           <span key={index} className={
             part.kind === "added"
@@ -1171,7 +1171,7 @@ const handleCopy = async () => {
               : part.kind === "removed"
               ? "bg-red-100 text-red-800 line-through"
               : ""
-          }>{part.text}{" "}</span>
+          }>{part.text}</span>
         ))}
       </div>
     </section>
