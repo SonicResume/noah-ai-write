@@ -281,7 +281,11 @@ export default function WritingTools() {
         }
 
         if (selectedTool === "compare") {
-          if (target === "revised" || index === 1) {
+          if (
+            target === "revised" ||
+            index === 1 ||
+            (files.length === 1 && inputText.trim() && !revisedText.trim())
+          ) {
             setRevisedText(text);
           } else {
             setInputText(text);
